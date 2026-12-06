@@ -13,6 +13,7 @@ import {
 import { useAuth } from "../../../context/AuthContext";
 import { auth } from "../../../firebase";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 const FacultyDashboard = () => {
   const { userProfile } = useAuth();
@@ -37,22 +38,47 @@ const FacultyDashboard = () => {
     try {
       const token = await auth.currentUser.getIdToken();
 
-      const res = await fetch("http://localhost:5000/api/user/faculty/dashboard", {
-        headers: {
-          Authorization: `Bearer ${token}`,
+      const res = await fetch(
+        "http://localhost:5000/api/users/faculty/dashboard",
+        {
+          headers: { Authorization: `Bearer ${token}` },
         },
-      });
-
+      );
       const data = await res.json();
 
+      if (!res.ok) throw new Error(data.message || "Failed to load dashboard");
+
       setStats(data.stats);
-      setTopCompanies(data.topCompanies);
-      setSkillGaps(data.skillGaps);
-      setPendingCompanies(data.pendingCompanies);
+      setTopCompanies(data.topCompanies ?? []);
+      setSkillGaps(data.skillGaps ?? []);
+      setPendingCompanies(data.pendingCompanies ?? []);
     } catch (err) {
       console.error(err);
+      toast.error(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const approveCompany = async (id) => {
+    try {
+      const token = await auth.currentUser.getIdToken();
+
+      const res = await fetch(
+        `http://localhost:5000/api/users/company/${id}/approve`,
+        {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || "Failed to approve company");
+
+      toast.success("Company approved");
+      fetchDashboard();
+    } catch (err) {
+      toast.error(err.message);
     }
   };
 
@@ -226,7 +252,7 @@ const FacultyDashboard = () => {
             </div>
             <div className="divide-y divide-gray-100 dark:divide-gray-800">
               {pendingCompanies.map((company) => (
-                <div key={company.id} className="px-5 py-4">
+                <div key={company._id} className="px-5 py-4">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800">
@@ -234,20 +260,21 @@ const FacultyDashboard = () => {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-gray-900 dark:text-white">
-                          {company.name}
+                          {company.companyName}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {company.industry} · {company.date}
+                          {company.industry} ·{" "}
+                          {new Date(company.createdAt).toLocaleDateString()}
                         </p>
                       </div>
                     </div>
                   </div>
-                  <div className="mt-3 flex gap-2">
-                    <button className="flex-1 rounded-lg bg-emerald-50 py-1.5 text-xs font-semibold text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:bg-emerald-950/50">
+                  <div className="mt-3">
+                    <button
+                      onClick={() => approveCompany(company._id)}
+                      className="w-full rounded-lg bg-emerald-50 py-1.5 text-xs font-semibold text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+                    >
                       Approve
-                    </button>
-                    <button className="flex-1 rounded-lg bg-red-50 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50">
-                      Reject
                     </button>
                   </div>
                 </div>

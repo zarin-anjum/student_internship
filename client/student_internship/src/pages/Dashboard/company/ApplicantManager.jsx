@@ -212,14 +212,25 @@ const ApplicantManager = () => {
                 <h3 className="font-medium dark:text-white">Skills</h3>
 
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {(app.studentId?.skills ?? []).map((skill) => (
-                    <span
-                      key={skill}
-                      className="rounded-full bg-purple-100 px-3 py-1 text-sm text-purple-700 dark:bg-purple-900 dark:text-purple-300"
-                    >
-                      {skill}
-                    </span>
-                  ))}
+                  {(app.studentId?.skills ?? []).map((skill) => {
+                    const endorsed = (app.studentId?.endorsements ?? []).some(
+                      (e) => e.skill.toLowerCase() === skill.toLowerCase(),
+                    );
+
+                    return (
+                      <span
+                        key={skill}
+                        className={`rounded-full px-3 py-1 text-sm ${
+                          endorsed
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
+                            : "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300"
+                        }`}
+                      >
+                        {endorsed && "✓ "}
+                        {skill}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
 

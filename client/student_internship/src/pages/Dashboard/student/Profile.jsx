@@ -39,6 +39,10 @@ const Profile = () => {
     }
   }, [userProfile]);
 
+  useEffect(() => {
+    refreshProfile();
+  }, []);
+
   const set = (field) => (e) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
@@ -82,9 +86,9 @@ const Profile = () => {
       });
       if (!res.ok) throw new Error("Failed to update profile");
       await refreshProfile();
-      toast.success('Profile updated successfully!')
+      toast.success("Profile updated successfully!");
     } catch (err) {
-      toast.error(err.message)
+      toast.error(err.message);
     } finally {
       setLoading(false);
     }
